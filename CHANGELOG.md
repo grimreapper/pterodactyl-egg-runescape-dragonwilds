@@ -2,6 +2,23 @@
 
 All notable changes to this community egg are documented here.
 
+## 1.2.0 - 2026-12-03
+
+### Fixed
+
+- Removed the obsolete second allocation, its `BEACON_PORT` variable, startup placeholder, validation, and launcher argument; the egg now requires only the primary UDP allocation documented by Jagex and used by the maintained Pelican egg
+- Kept the reviewed upstream `RSDragonwildsServer.sh` launcher with an explicit `-Port`, `-log`, player-limit argument, fail-closed canonical port validation, pathname expansion disabled, and case-insensitive rejection of additional `-Port=` overrides
+- Updated operator guidance for the single primary UDP allocation, default `7777`
+- Corrected resource guidance to Jagex's current `2 GiB base + 1 GiB per player` formula
+- Documented the scoped `BP_DragonImaru_Vines` missing/blank `SpudGuid` runtime-actor quirk without suppressing logs or treating it alone as broader save corruption
+
+### Validation status
+
+- Validated the maintenance change against public Steam build `26670300`; a current live server was healthy with one allocation and one real remote client session
+- Retained prior EOS session, readiness, save/autosave, controlled restart, and persistence evidence as prior acceptance rather than representing it as a new end-to-end run
+- Exact public-browser matching and reconnect remain unverified
+- Reconfirmed the SteamCMD bootstrap archive pin at 2,428,561 bytes and SHA-256 `cebf0046bfd08cf45da6bc094ae47aa39ebf4155e5ede41373b579b8f1071e7c`; runtime and installer image pins are unchanged
+
 ## 1.1.0 - 2026-11-01
 
 ### Fixed
