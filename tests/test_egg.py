@@ -72,11 +72,10 @@ def validate_manifest(tmp_path, contents):
     )
 
 
-def render_startup(game_port, beacon_port, additional_args="", max_players="6"):
+def render_startup(game_port, additional_args="", max_players="6"):
     return (
         load_egg()["startup"]
         .replace("{{SERVER_PORT}}", str(game_port))
-        .replace("{{BEACON_PORT}}", str(beacon_port))
         .replace("{{MAX_PLAYERS}}", str(max_players))
         .replace("{{ADDITIONAL_ARGS}}", additional_args)
     )
@@ -88,11 +87,12 @@ def test_public_metadata_is_neutral_and_keeps_upstream_attribution():
 
     assert egg["author"] == "community@example.invalid"
     assert egg["author"].endswith("@example.invalid")
+    assert egg["exported_at"] == "2026-12-03T00:00:00+00:00"
     assert "David Wolfe (Red-Thirten)" in readme
     assert "https://github.com/redthirten" in readme
 
 
-def test_startup_uses_upstream_launcher_and_distinct_beacon_allocation():
+def test_startup_uses_upstream_launcher_and_single_primary_allocation():
     egg = load_egg()
     variables = variables_by_name(egg)
 
@@ -100,15 +100,30 @@ def test_startup_uses_upstream_launcher_and_distinct_beacon_allocation():
     for field in ("files", "startup", "logs"):
         assert isinstance(json.loads(egg["config"][field]), dict)
 
-    beacon = variables["BEACON_PORT"]
-    assert beacon["default_value"] == "8888"
-    assert beacon["rules"] == r"required|integer|between:1024,65535|regex:/\A[1-9][0-9]{3,4}\z/"
-
     startup = egg["startup"]
-    assert "10#${game_port} == 10#${beacon_port}" in startup
     assert "exec ./RSDragonwildsServer.sh" in startup
     assert '-Port="${game_port}"' in startup
-    assert '-BeaconPort="${beacon_port}"' in startup
+    assert "set -f" in startup
+    assert "-log" in startup
+    assert "MaxPlayers={{MAX_PLAYERS}}" in startup
+    assert "-NewConsole" not in startup
+    assert "-logcmds=" not in startup.lower()
+    assert "-nolog" not in startup.lower()
+    serialized_egg = json.dumps(egg)
+    for obsolete in ("BEACON_PORT", "{{BEACON_PORT}}", "-BeaconPort"):
+        assert obsolete not in serialized_egg
+    assert set(variables) == {
+        "AUTO_UPDATE",
+        "OWNER_ID",
+        "DEFAULT_WORLD_NAME",
+        "SERVER_NAME",
+        "ADMIN_PASSWORD",
+        "WORLD_PASSWORD",
+        "ADMIN_LIST",
+        "MAX_PLAYERS",
+        "ADDITIONAL_ARGS",
+        "SRCDS_APPID",
+    }
 
 
 def test_installer_is_canonical_syntax_checked_and_fail_closed():
@@ -345,7 +360,6 @@ def test_supported_variables_have_safe_rules_and_current_config_mappings():
         "ADMIN_PASSWORD",
         "WORLD_PASSWORD",
         "ADMIN_LIST",
-        "BEACON_PORT",
         "MAX_PLAYERS",
         "ADDITIONAL_ARGS",
         "SRCDS_APPID",
@@ -360,9 +374,6 @@ def test_supported_variables_have_safe_rules_and_current_config_mappings():
     )
     assert variables["WORLD_PASSWORD"]["rules"] == (
         f"nullable|string|max:128|{single_line}"
-    )
-    assert variables["BEACON_PORT"]["rules"] == (
-        r"required|integer|between:1024,65535|regex:/\A[1-9][0-9]{3,4}\z/"
     )
     assert variables["MAX_PLAYERS"]["rules"] == "required|integer|between:1,6"
     assert variables["SRCDS_APPID"]["user_editable"] is False
@@ -430,61 +441,76 @@ def test_identity_and_ini_values_are_ascii_or_single_line_before_rendering():
     )
 
 
-def test_documentation_requires_dual_udp_and_records_live_acceptance_status():
+def test_documentation_records_single_udp_release_and_evidence_boundaries():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     upstream_readme = (ROOT / "UPSTREAM-README.md").read_text(encoding="utf-8")
     troubleshooting = (ROOT / "docs" / "TROUBLESHOOTING.md").read_text(encoding="utf-8")
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
 
-    assert "Two UDP allocations" in readme
-    assert "game port `7777`" in readme
-    assert "beacon port `8888`" in readme
+    assert "one required primary UDP allocation" in readme
+    assert "default `7777`" in readme
     assert "RSDragonwildsServer.sh" in readme
     assert "## Acceptance status" in readme
-    assert "build `26161880`" in readme
+    assert "build `26670300`" in readme
     assert "controlled Pterodactyl restart" in readme
-    assert "remain unverified client-side checks" in readme
+    assert "one real remote client session" in readme
+    assert "single-port" in readme
+    assert "Exact public-browser matching and reconnect remain unverified" in readme
     assert "for clean Pterodactyl shutdowns" not in readme
-    for gate in ("both UDP sockets", "remote client", "join", "reconnect"):
+    for gate in ("EOS", "ReadyToJoin=1", "autosave", "restart"):
         assert gate in readme
-    assert "One UDP server allocation" not in readme
-    assert "One configurable UDP game allocation" not in readme
-    assert "8888" in upstream_readme
-    assert "Beacon" in upstream_readme
-
-    assert "BEACON_PORT" in troubleshooting
-    assert "both UDP allocations" in troubleshooting
+    assert "One required primary UDP allocation" in upstream_readme
+    assert "7777" in upstream_readme
+    obsolete_variable = "BEA" + "CON_PORT"
+    for document in (readme, upstream_readme, troubleshooting):
+        assert obsolete_variable not in document
     assert "## 1.1.0 - 2026-11-01" in changelog
-    assert "real client join/reconnect remain unverified" in changelog
+    assert "## 1.2.0 - 2026-12-03" in changelog
+    assert "obsolete second allocation" in changelog
+    assert "build `26670300`" in changelog
 
 
-def test_metadata_and_docs_use_current_four_gib_first_party_minimum():
+def test_documentation_scopes_vines_spud_guid_quirk():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    troubleshooting = (ROOT / "docs" / "TROUBLESHOOTING.md").read_text(encoding="utf-8")
+
+    for document in (readme, troubleshooting):
+        assert "BP_DragonImaru_Vines" in document
+        assert "SpudGuid" in document
+        assert "ignored" in document
+        assert "save" in document.lower()
+        assert "timestamps" in document
+        assert "Do not delete" in document
+        assert "instability" in document
+
+
+def test_metadata_and_docs_use_current_first_party_memory_formula():
     egg = load_egg()
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     upstream_readme = (ROOT / "UPSTREAM-README.md").read_text(encoding="utf-8")
 
-    assert "minimum is 4 GiB" in egg["description"]
-    assert "current first-party minimum is 4 GiB" in readme
-    assert "| RAM | 4096 MiB" in upstream_readme
-    assert "2 GB base" not in egg["description"]
-    assert "3072 MiB" not in upstream_readme
+    assert "2 GiB base plus 1 GiB per player" in egg["description"]
+    assert "2 GiB base plus 1 GiB per player" in readme
+    assert "3 GiB" in readme
+    assert "8 GiB" in readme
+    assert "| RAM | 3072 MiB" in upstream_readme
+    assert "minimum is 4 GiB" not in egg["description"]
 
 
 def test_startup_rejects_noncanonical_ports_before_launcher_execution(tmp_path):
     startup = load_egg()["startup"]
     assert startup.startswith("set -euo pipefail;")
 
-    invalid_pairs = (
-        ("", "8888"),
-        ("7777", ""),
-        ("77:77", "8888"),
-        ("07777", "8888"),
-        ("7777", "08888"),
-        ("not-a-port", "8888"),
-        ("1023", "8888"),
-        ("7777", "65536"),
+    invalid_ports = (
+        "",
+        "77:77",
+        "07777",
+        "+7777",
+        "not-a-port",
+        "1023",
+        "65536",
     )
-    for index, (game_port, beacon_port) in enumerate(invalid_pairs):
+    for index, game_port in enumerate(invalid_ports):
         case_dir = tmp_path / str(index)
         case_dir.mkdir()
         marker = case_dir / "launcher-ran"
@@ -495,54 +521,31 @@ def test_startup_rejects_noncanonical_ports_before_launcher_execution(tmp_path):
         )
         launcher.chmod(0o755)
         result = subprocess.run(
-            ["bash", "-c", render_startup(game_port, beacon_port)],
+            ["bash", "-c", render_startup(game_port)],
             cwd=case_dir,
             env={**os.environ, "LAUNCH_MARKER": str(marker)},
             text=True,
             capture_output=True,
             check=False,
         )
-        assert result.returncode == 1, (game_port, beacon_port, result.stderr)
+        assert result.returncode == 1, (game_port, result.stderr)
         assert "invalid" in result.stderr.lower()
         assert not marker.exists()
 
-    for index, (game_port, beacon_port) in enumerate(((1024, 65535), (65535, 1024))):
+    for index, game_port in enumerate((1024, 65535)):
         case_dir = tmp_path / f"valid-{index}"
         case_dir.mkdir()
         launcher = case_dir / "RSDragonwildsServer.sh"
         launcher.write_text("#!/bin/bash\nexit 0\n", encoding="utf-8")
         launcher.chmod(0o755)
         subprocess.run(
-            ["bash", "-c", render_startup(game_port, beacon_port)],
+            ["bash", "-c", render_startup(game_port)],
             cwd=case_dir,
             check=True,
         )
 
 
 def test_startup_fail_closed_and_disables_argument_globbing(tmp_path):
-    def render(game_port, beacon_port, additional_args=""):
-        return render_startup(game_port, beacon_port, additional_args)
-
-    same_port = subprocess.run(
-        ["bash", "-c", render(7777, 7777)],
-        cwd=tmp_path,
-        text=True,
-        capture_output=True,
-        check=False,
-    )
-    assert same_port.returncode == 1
-    assert "must be different" in same_port.stderr
-
-    signed_same_port = subprocess.run(
-        ["bash", "-c", render(7777, "+7777")],
-        cwd=tmp_path,
-        text=True,
-        capture_output=True,
-        check=False,
-    )
-    assert signed_same_port.returncode == 1
-    assert "invalid" in signed_same_port.stderr
-
     args_path = tmp_path / "args.txt"
     launcher = tmp_path / "RSDragonwildsServer.sh"
     launcher.write_text(
@@ -553,27 +556,28 @@ def test_startup_fail_closed_and_disables_argument_globbing(tmp_path):
     (tmp_path / "-Example=a").touch()
     env = {**os.environ, "ARGS_OUT": str(args_path)}
 
-    reserved_port = subprocess.run(
-        ["bash", "-c", render(17777, 18888, "-Port=9999")],
-        cwd=tmp_path,
-        env=env,
-        text=True,
-        capture_output=True,
-        check=False,
-    )
-    assert reserved_port.returncode == 1
-    assert "must not override" in reserved_port.stderr
+    for override in ("-Port=9999", "-PORT=9999", "-pOrT=9999"):
+        reserved_port = subprocess.run(
+            ["bash", "-c", render_startup(17777, override)],
+            cwd=tmp_path,
+            env=env,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        assert reserved_port.returncode == 1
+        assert "must not override" in reserved_port.stderr
 
     subprocess.run(
-        ["bash", "-c", render(17777, 18888, "-Example=[a]")],
+        ["bash", "-c", render_startup(17777, "-Example=[a] -Flag=two", "5")],
         cwd=tmp_path,
         env=env,
         check=True,
     )
     assert args_path.read_text(encoding="utf-8").splitlines() == [
         "-Port=17777",
-        "-BeaconPort=18888",
         "-log",
-        "-ini:Game:[/Script/Engine.GameSession]:MaxPlayers=6",
+        "-ini:Game:[/Script/Engine.GameSession]:MaxPlayers=5",
         "-Example=[a]",
+        "-Flag=two",
     ]

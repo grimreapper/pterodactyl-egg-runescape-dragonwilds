@@ -46,10 +46,10 @@ Check:
 {"done":"START SESSION - Success"}
 ```
 
-2. The startup command validates both ports, rejects duplicate or non-canonical values, rejects additional arguments that override either port, and ends by executing:
+2. The startup command validates `SERVER_PORT` as a canonical decimal from `1024` through `65535` without a leading zero, rejects additional arguments that override `-Port=` case-insensitively, and ends by executing:
 
 ```text
-exec ./RSDragonwildsServer.sh -Port="${game_port}" -BeaconPort="${beacon_port}" -log -ini:Game:[/Script/Engine.GameSession]:MaxPlayers={{MAX_PLAYERS}} "${extra_args[@]}"
+exec ./RSDragonwildsServer.sh -Port="${game_port}" -log -ini:Game:[/Script/Engine.GameSession]:MaxPlayers={{MAX_PLAYERS}} "${extra_args[@]}"
 ```
 
 3. Recent logs show successful EOS session creation.
@@ -65,8 +65,7 @@ Check all of the following:
 - `ReadyToJoin=1` appears;
 - an EOS session ID is created;
 - recurring `HeartbeatSession` messages appear;
-- the primary game allocation and `BEACON_PORT` are distinct;
-- both UDP allocations are mapped, forwarded, and allowed end to end;
+- the one primary UDP allocation is mapped, forwarded, and allowed end to end;
 - the server has a valid 32-character `OWNER_ID`;
 - players search the exact, case-sensitive world name;
 - browser filters do not hide passworded or full worlds.
@@ -75,7 +74,7 @@ Search uses the world name, not the Pterodactyl name or `SERVER_NAME`.
 
 LAN clients should use the **Direct** tab because EOS advertises the public endpoint.
 
-The upstream defaults are game UDP `7777` and beacon UDP `8888`. A server may appear in the Worlds list but fail to join if either allocation is unavailable.
+The primary UDP allocation defaults to `7777`.
 
 ## Players can join but the owner has no owner controls
 
@@ -103,6 +102,12 @@ Do not publish the generated config or password.
 Dragonwilds effectively limits the world/slot name to 16 characters. The egg validates `DEFAULT_WORLD_NAME` with `max:16`.
 
 Uploaded worlds use their embedded world name and ignore the default name variable.
+
+## `BP_DragonImaru_Vines` reports a missing or blank `SpudGuid`
+
+Intermittent SPUD bursts can identify `BP_DragonImaru_Vines` runtime actors with a missing or blank `SpudGuid`. These game-side runtime actors are ignored, and the server has remained healthy during the observed bursts; the messages alone do not establish broader save corruption.
+
+Verify that save/autosave operations succeed and that save timestamps continue advancing. Do not delete worlds merely to silence this output. Escalate if it appears with a save/load/corruption failure or server instability.
 
 ## Red `Chunk ID Players` errors appear during saving
 

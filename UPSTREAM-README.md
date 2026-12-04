@@ -43,7 +43,7 @@ ___
 |  | Bare Minimum | Recommended |
 |---------|---------|---------|
 | Processor | 64-bit processor | --- |
-| RAM | 4096 MiB (current first-party minimum) | 8192 MiB (conservative six-player allocation) |
+| RAM | 3072 MiB (2 GiB base + 1 GiB for one player) | 8192 MiB (2 GiB base + 1 GiB/player x 6 players) |
 | Storage | 20 GiB | 20 GiB |
 | Host OS | Most stable 64-bit Linux OS branches should work. | Using the latest kernel version for your installed OS can prevent some edge-case installation/boot issues. |
 | Game Ownership | Not required | --- |
@@ -55,9 +55,8 @@ ___
 | Port | Default | Protocol | Required |
 |---------|---------|---------|---------|
 | **Primary** | 7777 | UDP | **Yes** |
-| **Beacon** | 8888 | UDP | **Yes** |
 
-Both UDP ports must be reachable. A world can appear in the public list but fail to join when either the Primary or Beacon allocation is unavailable.
+One required primary UDP allocation is documented, with default port `7777`. That allocation must be mapped, forwarded, and allowed end to end.
 
 ___
 

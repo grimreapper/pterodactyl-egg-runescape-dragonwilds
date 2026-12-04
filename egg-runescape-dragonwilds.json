@@ -4,10 +4,10 @@
         "version": "PTDL_v2",
         "update_url": null
     },
-    "exported_at": "2026-11-01T02:38:10+07:00",
+    "exported_at": "2026-12-03T00:00:00+00:00",
     "name": "RuneScape: Dragonwilds",
     "author": "community@example.invalid",
-    "description": "RuneScape: Dragonwilds is a co-op survival RPG set in the world of RuneScape. Up to 6 players can explore, craft, build, and battle together on a dedicated server. The first-party minimum is 4 GiB RAM; 8 GiB is a conservative six-player allocation.",
+    "description": "RuneScape: Dragonwilds is a co-op survival RPG set in the world of RuneScape. Up to 6 players can explore, craft, build, and battle together on a dedicated server. Jagex documents 2 GiB base plus 1 GiB per player; 8 GiB supports six players.",
     "features": [
         "steam_disk_space"
     ],
@@ -15,7 +15,7 @@
         "ghcr.io/pelican-eggs/steamcmd:debian (pinned amd64)": "ghcr.io/pelican-eggs/steamcmd:debian@sha256:ad309cbab24e211d2a973d0be8a92c957642a6d5b0b1d31f0cc561ff26f3048e"
     },
     "file_denylist": [],
-    "startup": "set -euo pipefail; game_port=\"{{SERVER_PORT}}\"; beacon_port=\"{{BEACON_PORT}}\"; validate_port() { local label=\"$1\" value=\"$2\"; if [[ ! \"${value}\" =~ ^[1-9][0-9]{3,4}$ ]] || ((10#${value} < 1024 || 10#${value} > 65535)); then echo \"${label} port is invalid; expected 1024-65535 without leading zeros.\" >&2; return 1; fi; }; validate_port Game \"${game_port}\"; validate_port Beacon \"${beacon_port}\"; if ((10#${game_port} == 10#${beacon_port})); then echo \"Game and beacon ports must be different UDP allocations.\" >&2; exit 1; fi; additional_args=\"{{ADDITIONAL_ARGS}}\"; case \"${additional_args,,}\" in *-port=*|*-beaconport=*) echo \"Additional arguments must not override game or beacon ports.\" >&2; exit 1;; esac; extra_args=(); if [[ -n \"${additional_args}\" ]]; then read -r -a extra_args <<< \"${additional_args}\"; fi; set -f; exec ./RSDragonwildsServer.sh -Port=\"${game_port}\" -BeaconPort=\"${beacon_port}\" -log -ini:Game:[/Script/Engine.GameSession]:MaxPlayers={{MAX_PLAYERS}} \"${extra_args[@]}\"",
+    "startup": "set -euo pipefail; game_port=\"{{SERVER_PORT}}\"; validate_port() { local value=\"$1\"; if [[ ! \"${value}\" =~ ^[1-9][0-9]{3,4}$ ]] || ((10#${value} < 1024 || 10#${value} > 65535)); then echo \"Server port is invalid; expected 1024-65535 without leading zeros.\" >&2; return 1; fi; }; validate_port \"${game_port}\"; additional_args=\"{{ADDITIONAL_ARGS}}\"; case \"${additional_args,,}\" in *-port=*) echo \"Additional arguments must not override -Port=.\" >&2; exit 1;; esac; extra_args=(); if [[ -n \"${additional_args}\" ]]; then read -r -a extra_args <<< \"${additional_args}\"; fi; set -f; exec ./RSDragonwildsServer.sh -Port=\"${game_port}\" -log -ini:Game:[/Script/Engine.GameSession]:MaxPlayers={{MAX_PLAYERS}} \"${extra_args[@]}\"",
     "config": {
         "files": "{\n    \"RSDragonwilds/Saved/Config/LinuxServer/DedicatedServer.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"[/Script/Dominion.DedicatedServerSettings].OwnerId\": \"{{server.build.env.OWNER_ID}}\",\n            \"[/Script/Dominion.DedicatedServerSettings].ServerName\": \"{{server.build.env.SERVER_NAME}}\",\n            \"[/Script/Dominion.DedicatedServerSettings].DefaultWorldName\": \"{{server.build.env.DEFAULT_WORLD_NAME}}\",\n            \"[/Script/Dominion.DedicatedServerSettings].AdminPassword\": \"{{server.build.env.ADMIN_PASSWORD}}\",\n            \"[/Script/Dominion.DedicatedServerSettings].WorldPassword\": \"{{server.build.env.WORLD_PASSWORD}}\",\n            \"[/Script/Dominion.DedicatedServerSettings].AdministratorList\": \"{{server.build.env.ADMIN_LIST}}\"\n        }\n    }\n}",
         "startup": "{\n    \"done\": \"START SESSION - Success\"\n}",
@@ -98,16 +98,6 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|regex:/\\A\\((?:[A-Za-z0-9]{32}(?:,[A-Za-z0-9]{32})*)?\\)\\z/|max:1057",
-            "field_type": "text"
-        },
-        {
-            "name": "Beacon Port",
-            "description": "Required second UDP allocation used for the join beacon. It must be different from the primary game allocation. The upstream default is 8888.",
-            "env_variable": "BEACON_PORT",
-            "default_value": "8888",
-            "user_viewable": true,
-            "user_editable": true,
-            "rules": "required|integer|between:1024,65535|regex:/\\A[1-9][0-9]{3,4}\\z/",
             "field_type": "text"
         },
         {

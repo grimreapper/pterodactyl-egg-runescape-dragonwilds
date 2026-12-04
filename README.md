@@ -12,8 +12,8 @@ The egg installs the official dedicated-server package anonymously through Steam
 - Native Linux dedicated-server runtime
 - Forced Linux depot selection to avoid SteamCMD `Missing configuration`
 - Automatic SteamCMD update checks on startup
-- Two UDP allocations: game port `7777` and beacon port `8888` by default
-- The upstream `RSDragonwildsServer.sh` Linux launcher with explicit game and beacon ports
+- One required primary UDP allocation, default `7777`
+- The upstream `RSDragonwildsServer.sh` Linux launcher with an explicit primary port
 - Public EOS session advertisement
 - Configurable owner ID, world name, server name, passwords, and player limit
 - No embedded passwords: `ADMIN_PASSWORD` must be set and `WORLD_PASSWORD` may remain empty
@@ -28,41 +28,37 @@ The egg installs the official dedicated-server package anonymously through Steam
 - An x86-64 Linux Wings node capable of running:
   - `ghcr.io/pelican-eggs/steamcmd:debian@sha256:ad309cbab24e211d2a973d0be8a92c957642a6d5b0b1d31f0cc561ff26f3048e`
   - `ghcr.io/pelican-eggs/installers:debian@sha256:3f0d9f085986cfe422c25428a044529f512de7aa8f0c9998cbdccdaf01647b27`
-- Two distinct UDP server allocations (game and beacon)
+- One required primary UDP server allocation
 - A valid 32-character Dragonwilds Player ID for the world owner
 - A unique administrator password
 
 No Steam account, game ownership, Steam password, or Steam Guard code is required. Dedicated-server App ID `4019830` supports anonymous SteamCMD access.
 
-## Current 1.1.0 acceptance
+Networking uses one required primary UDP allocation, default `7777`.
 
-- Pterodactyl Panel `1.11.11`
-- Pterodactyl Wings `1.11.13`
-- PTDL v2 import/export round trip
+## Current 1.2.0 evidence
+
+- The current accepted/tested server build is Steam build `26670300` for dedicated-server App ID `4019830`.
 - `ghcr.io/pelican-eggs/steamcmd:debian` resolved to the pinned Linux/amd64 manifest digest `sha256:ad309cbab24e211d2a973d0be8a92c957642a6d5b0b1d31f0cc561ff26f3048e`
 - `ghcr.io/pelican-eggs/installers:debian` resolved to the pinned Linux/amd64 manifest digest `sha256:3f0d9f085986cfe422c25428a044529f512de7aa8f0c9998cbdccdaf01647b27`
-- Native Linux x86-64 Wings node
-- Dedicated-server App ID `4019830`, Steam build `26161880`
-- Clean anonymous installation and executable/manifest validation
-- Native process survival, distinct game/beacon UDP listeners, EOS session creation, `ReadyToJoin=1`, and recurring heartbeats
-- Save creation, autosave, controlled Pterodactyl restart, listener/readiness recovery, and save persistence
-- Five-minute post-restart soak with no OOM or restart loop
+- Prior acceptance recorded clean anonymous installation, native process survival, EOS session creation, `ReadyToJoin=1`, recurring heartbeats, save creation, autosave, controlled Pterodactyl restart, readiness recovery, and save persistence.
+- Current maintenance evidence on build `26670300` observed healthy single-port live operation with one primary allocation and one real remote client session. The startup did not use an extra port option.
 
-Exact public-browser matching and a real Client App ID `1374490` join/reconnect were not automated for this release and remain unverified client-side checks. Server-side acceptance did not substitute a panel-installed flag for process, socket, EOS, heartbeat, save, and restart evidence.
+Exact public-browser matching and reconnect remain unverified. The observed remote session does not establish either of those separate checks, and prior server-side EOS/readiness/save/restart evidence is not presented as a new end-to-end rerun on this build.
 
 Newer panel, Wings, and container-image versions should work with the PTDL v2 export, but have not necessarily been tested by this repository.
 
 The release pins both executable container images by Linux/amd64 manifest digest. Updating either digest is a reviewed release change: resolve the tag again, inspect the new manifest, rerun the full test suite and live acceptance, then update the egg and documentation together.
 
-Verified release downloads, including the importable egg and `SHA256SUMS`, are available from [`v1.1.0`](https://github.com/grimreapper/pterodactyl-egg-runescape-dragonwilds/releases/tag/v1.1.0).
+Historical verified downloads, including the importable egg and `SHA256SUMS`, remain available from [`v1.1.0`](https://github.com/grimreapper/pterodactyl-egg-runescape-dragonwilds/releases/tag/v1.1.0).
 
 ## Installation
 
 1. Download [`egg-runescape-dragonwilds.json`](egg-runescape-dragonwilds.json).
 2. In the Pterodactyl admin area, open a SteamCMD-compatible nest and import the egg.
 3. Create a server from the imported **RuneScape: Dragonwilds** egg.
-4. Assign two distinct UDP allocations: game port `7777` and beacon port `8888` are the upstream defaults. If different allocations are used, set `BEACON_PORT` to the additional allocation; the primary allocation is supplied as `SERVER_PORT`.
-5. Forward and allow both UDP allocations end to end. A world can be listed by EOS but still reject joins when the beacon port is unavailable.
+4. Assign one primary UDP allocation. The default `7777` is supplied to the launcher through Pterodactyl's `SERVER_PORT` placeholder.
+5. Forward and allow that UDP allocation end to end.
 6. Set `OWNER_ID` to the 32-character Player ID shown at the bottom of the in-game **Settings** menu.
 7. Set a unique `ADMIN_PASSWORD`.
 8. Set `DEFAULT_WORLD_NAME` to the public world name players should search for. It is case-sensitive and limited to 16 characters.
@@ -78,7 +74,7 @@ The first installation can take several minutes while SteamCMD downloads and val
 
 ## Suggested resources
 
-The current first-party minimum is 4 GiB RAM. A conservative six-player starting allocation is:
+Jagex documents 2 GiB base plus 1 GiB per player: 3 GiB for one player and 8 GiB for six players. A practical six-player starting allocation is:
 
 | Resource | Suggested value |
 |---|---:|
@@ -87,11 +83,11 @@ The current first-party minimum is 4 GiB RAM. A conservative six-player starting
 | Disk | 20 GB |
 | Swap | 0–2 GB |
 
-An earlier 1.0.0 empty-server observation used approximately 775 MB RAM, about 2.5% of one CPU snapshot, and 5.4 GB disk after installation. It is historical sizing guidance, not a 1.1.0 load test. Real requirements depend on world size, player activity, game updates, and container behavior.
+An earlier 1.0.0 empty-server observation used approximately 775 MB RAM, about 2.5% of one CPU snapshot, and 5.4 GB disk after installation. It is historical sizing guidance, not a 1.2.0 load test. Real requirements depend on world size, player activity, game updates, and container behavior.
 
-## Important variables
+## Important settings
 
-| Variable | Purpose |
+| Setting | Purpose |
 |---|---|
 | `OWNER_ID` | Required 32-character Player ID for the world owner |
 | `DEFAULT_WORLD_NAME` | New-world name and exact case-sensitive Public-browser search term; maximum 16 characters |
@@ -99,13 +95,13 @@ An earlier 1.0.0 empty-server observation used approximately 775 MB RAM, about 2
 | `ADMIN_PASSWORD` | Required 8–128 character password granting access to in-game Server Management; no password is embedded in the egg |
 | `WORLD_PASSWORD` | Optional join password; blank means open |
 | `ADMIN_LIST` | Optional Unreal-style list of Player IDs with persistent administrator access |
-| `BEACON_PORT` | Required second UDP allocation; default `8888`, distinct from `SERVER_PORT` |
+| `SERVER_PORT` | Pterodactyl's primary UDP allocation, passed explicitly as `-Port`; default `7777` |
 | `MAX_PLAYERS` | Player capacity from 1 to 6 |
-| `ADDITIONAL_ARGS` | Optional advanced launcher arguments restricted to non-shell metacharacters; cannot override game or beacon ports |
+| `ADDITIONAL_ARGS` | Optional advanced launcher arguments restricted to non-shell metacharacters; cannot override `-Port=` |
 | `AUTO_UPDATE` | Enables the container image's SteamCMD update check before startup |
 | `SRCDS_APPID` | Fixed dedicated-server App ID `4019830` |
 
-All exposed variables include Pterodactyl descriptions and validation rules.
+All egg-defined variables include Pterodactyl descriptions and validation rules. `SERVER_PORT` is populated by Pterodactyl from the server's primary allocation.
 
 ## Player ID and access semantics
 
@@ -176,25 +172,25 @@ For a complete operational check, also confirm:
 
 - `ReadyToJoin` becomes `1`;
 - EOS creates a session and emits recurring heartbeats;
-- the game binds both UDP sockets;
+- the game binds the primary UDP socket;
 - the expected `.sav` file is created;
 - a controlled Pterodactyl stop exits cleanly;
 - restarting loads the same persistent world.
 
-The startup command uses `exec` with `RSDragonwildsServer.sh`, so Wings signals reach the upstream launcher directly. Release 1.1.0 also passed a controlled Pterodactyl restart: the process and both listeners recovered, EOS readiness and heartbeats resumed, and the same save persisted.
+The startup command uses `exec` with `RSDragonwildsServer.sh`, so Wings signals reach the upstream launcher directly. Prior acceptance also passed a controlled Pterodactyl restart: the process and listener recovered, EOS readiness and heartbeats resumed, and the same save persisted.
 
 ## Acceptance status
 
-Release 1.1.0 recorded the following on a disposable Wings server:
+Prior acceptance recorded the following on a disposable Wings server:
 
-- anonymous SteamCMD installation of App ID `4019830`, including build `26161880` and its app manifest;
+- anonymous SteamCMD installation of App ID `4019830` and validation of its app manifest;
 - existence of `RSDragonwildsServer.sh` and the Linux shipping binary;
-- a start with non-default, distinct allocations and confirmation that both UDP sockets are bound;
+- native process and primary UDP listener survival;
 - `START SESSION - Success`, `ReadyToJoin=1`, EOS session creation, and recurring heartbeats;
 - save creation and autosave;
 - controlled Pterodactyl restart, recovery, reload of the same persistent save, and a five-minute post-restart soak without OOM or a restart loop.
 
-Exact public-browser matching and a real remote client join/reconnect through the public path were not automated and remain unverified client-side checks. A successful EOS session marker is not presented as proof of those client checks.
+Current build `26670300` was separately observed healthy with a single-port configuration and one real remote client session. Exact public-browser matching and reconnect remain unverified; neither the observed session nor a successful EOS marker is presented as proof of those checks.
 
 ## World data and backups
 
@@ -217,6 +213,12 @@ Back up `SaveGames/` before reinstalling, moving, replacing, or resetting a worl
 A minimal backup exclusion pattern is documented in the [upstream reference](UPSTREAM-README.md#sample-ignore-file-for-backups).
 
 ## Known quirks
+
+Normal output includes benign engine chatter, and the egg does not suppress log categories by default.
+
+### `BP_DragonImaru_Vines` missing or blank `SpudGuid`
+
+Intermittent SPUD bursts can report `BP_DragonImaru_Vines` runtime actors with a missing or blank `SpudGuid`. The game-side runtime actors are ignored, and the server has remained healthy during the observed bursts; these specific messages alone do not establish broader save corruption. Verify that saves/autosaves succeed and save timestamps continue advancing. Do not delete worlds merely to silence the messages; escalate if they accompany save/load/corruption failure or server instability.
 
 ### SPUD `Players` chunk warning
 
@@ -258,7 +260,7 @@ See [Troubleshooting](docs/TROUBLESHOOTING.md) for installation, readiness, disc
 
 This Pterodactyl adaptation is based on the maintained Pelican Games SteamCMD Dragonwilds egg originally authored by [David Wolfe (Red-Thirten)](https://github.com/redthirten), with contributions documented by the [Pelican project](https://github.com/pelican-eggs/games-steamcmd/tree/main/runescape_dragonwilds).
 
-The hardened PTDL v2 adaptation adds forced Linux depot selection, fail-closed installation, pinned SteamCMD bootstrap verification, upstream-launcher use, dual-port configuration, corrected Pterodactyl variable documentation, and direct signal forwarding.
+The hardened PTDL v2 adaptation adds forced Linux depot selection, fail-closed installation, pinned SteamCMD bootstrap verification, upstream-launcher use, explicit single-port configuration, corrected Pterodactyl variable documentation, and direct signal forwarding.
 
 ## License
 
