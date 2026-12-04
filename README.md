@@ -41,16 +41,16 @@ Networking uses one required primary UDP allocation, default `7777`.
 - The current accepted/tested server build is Steam build `26670300` for dedicated-server App ID `4019830`.
 - `ghcr.io/pelican-eggs/steamcmd:debian` resolved to the pinned Linux/amd64 manifest digest `sha256:ad309cbab24e211d2a973d0be8a92c957642a6d5b0b1d31f0cc561ff26f3048e`
 - `ghcr.io/pelican-eggs/installers:debian` resolved to the pinned Linux/amd64 manifest digest `sha256:3f0d9f085986cfe422c25428a044529f512de7aa8f0c9998cbdccdaf01647b27`
-- Prior acceptance recorded clean anonymous installation, native process survival, EOS session creation, `ReadyToJoin=1`, recurring heartbeats, save creation, autosave, controlled Pterodactyl restart, readiness recovery, and save persistence.
-- Current maintenance evidence on build `26670300` observed healthy single-port live operation with one primary allocation and one real remote client session. The startup did not use an extra port option.
+- The accepted v1.2.0 candidate completed a clean anonymous installation, native process startup, EOS session creation, `ReadyToJoin=1`, recurring heartbeats, save creation, autosave, controlled Pterodactyl restart, readiness recovery, and save persistence.
+- Build `26670300` ran with one primary allocation and no extra port option. A manual acceptance test confirmed that real client discovery, join, disconnect, reconnect, and player-state reload passed against the same persistent world.
 
-Exact public-browser matching and reconnect remain unverified. The observed remote session does not establish either of those separate checks, and prior server-side EOS/readiness/save/restart evidence is not presented as a new end-to-end rerun on this build.
+The manual client result was correlated with server-side login, player-state load, clean disconnect save, reconnect, and second clean disconnect events. It proves the accepted artifact on the tested build, not future game builds or later Panel edits.
 
 Newer panel, Wings, and container-image versions should work with the PTDL v2 export, but have not necessarily been tested by this repository.
 
 The release pins both executable container images by Linux/amd64 manifest digest. Updating either digest is a reviewed release change: resolve the tag again, inspect the new manifest, rerun the full test suite and live acceptance, then update the egg and documentation together.
 
-Historical verified downloads, including the importable egg and `SHA256SUMS`, remain available from [`v1.1.0`](https://github.com/grimreapper/pterodactyl-egg-runescape-dragonwilds/releases/tag/v1.1.0).
+Verified v1.2.0 downloads, including the importable egg and `SHA256SUMS`, are available from [`v1.2.0`](https://github.com/grimreapper/pterodactyl-egg-runescape-dragonwilds/releases/tag/v1.2.0). Historical v1.1.0 assets remain available from the [v1.1.0 release](https://github.com/grimreapper/pterodactyl-egg-runescape-dragonwilds/releases/tag/v1.1.0).
 
 ## Installation
 
@@ -181,16 +181,17 @@ The startup command uses `exec` with `RSDragonwildsServer.sh`, so Wings signals 
 
 ## Acceptance status
 
-Prior acceptance recorded the following on a disposable Wings server:
+The v1.2.0 candidate passed the following on a disposable Wings server:
 
 - anonymous SteamCMD installation of App ID `4019830` and validation of its app manifest;
 - existence of `RSDragonwildsServer.sh` and the Linux shipping binary;
-- native process and primary UDP listener survival;
+- one Panel allocation, native process survival, primary UDP binding, and no beacon-port argument;
 - `START SESSION - Success`, `ReadyToJoin=1`, EOS session creation, and recurring heartbeats;
 - save creation and autosave;
-- controlled Pterodactyl restart, recovery, reload of the same persistent save, and a five-minute post-restart soak without OOM or a restart loop.
+- controlled Pterodactyl restart, recovery, reload of the same persistent save, and a five-minute stability sample without a fatal error, OOM, crash loop, or unexpected restart;
+- real client discovery, join, gameplay, clean disconnect save, reconnect, player-state reload, and a second clean disconnect.
 
-Current build `26670300` was separately observed healthy with a single-port configuration and one real remote client session. Exact public-browser matching and reconnect remain unverified; neither the observed session nor a successful EOS marker is presented as proof of those checks.
+All v1.2.0 server-side and client-side acceptance above used build `26670300` and the same persistent world. The result remains scoped to that tested artifact and build.
 
 ## World data and backups
 

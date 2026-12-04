@@ -453,9 +453,10 @@ def test_documentation_records_single_udp_release_and_evidence_boundaries():
     assert "## Acceptance status" in readme
     assert "build `26670300`" in readme
     assert "controlled Pterodactyl restart" in readme
-    assert "one real remote client session" in readme
+    assert "real client discovery, join, disconnect, reconnect, and player-state reload passed" in readme
     assert "single-port" in readme
-    assert "Exact public-browser matching and reconnect remain unverified" in readme
+    assert "Exact public-browser matching and reconnect remain unverified" not in readme
+    assert "releases/tag/v1.2.0" in readme
     assert "for clean Pterodactyl shutdowns" not in readme
     for gate in ("EOS", "ReadyToJoin=1", "autosave", "restart"):
         assert gate in readme
